@@ -1,4 +1,34 @@
 import random
+from pathlib import Path
+
+
+def load_puzzle(path):
+    """Lees een Sudoku in: negen regels met negen cijfers (0 is leeg)."""
+    puzzle_path = Path(path)
+
+    try:
+        lines = puzzle_path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise ValueError(f"Kan puzzelbestand niet lezen: {puzzle_path}") from error
+
+    # Negeer lege regels en spaties, zodat bestanden leesbaar mogen zijn.
+    lines = [line.replace(" ", "") for line in lines if line.strip()]
+    if len(lines) != 9:
+        raise ValueError(f"Een puzzel moet 9 regels hebben; gevonden: {len(lines)}.")
+
+    grid = []
+    for row_number, line in enumerate(lines, start=1):
+        if len(line) != 9:
+            raise ValueError(
+                f"Regel {row_number} moet 9 cijfers hebben; gevonden: {len(line)}."
+            )
+        if any(character not in "0123456789." for character in line):
+            raise ValueError(
+                f"Regel {row_number} bevat een ongeldig teken; gebruik cijfers 0-9."
+            )
+        grid.append([0 if character == "." else int(character) for character in line])
+
+    return grid
 
 class Sudoku:
     def __init__(self, grid, randomGenerator=None):

@@ -1,0 +1,49 @@
+import random
+import argparse
+from pathlib import Path
+
+from sudoku import Sudoku, load_puzzle
+
+
+def print_grid(grid, fixed=None):
+    """Print een Sudoku-rooster met scheidingen tussen de 3x3-blokken."""
+    for row_index, row in enumerate(grid):
+        if row_index > 0 and row_index % 3 == 0:
+            print("------+-------+------")
+
+        cells = []
+        for col_index, value in enumerate(row):
+            cell = str(value) if value != 0 else "."
+            if fixed and fixed[row_index][col_index]:
+                cell = f"[{cell}]"
+            cells.append(cell)
+        print(" ".join(cells[0:3]) + " | " +
+              " ".join(cells[3:6]) + " | " +
+              " ".join(cells[6:9]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Lees een Sudoku-puzzel in.")
+    default_path = Path(__file__).parent.parent / "puzzles" / "p1.txt"
+    parser.add_argument(
+        "puzzle", nargs="?", default=str(default_path),
+        help="pad naar het puzzelbestand (standaard: puzzles/p1.txt)",
+    )
+    parser.add_argument("--seed", type=int, default=42,
+                        help="seed voor reproduceerbare willekeurige invulling")
+    args = parser.parse_args()
+
+    puzzle = load_puzzle(args.puzzle)
+
+    # Een vaste seed maakt de willekeurige invulling reproduceerbaar.
+    sudoku = Sudoku(puzzle, randomGenerator=random.Random(args.seed))
+
+    print("Sudoku na het invullen van de lege vakken:")
+    print_grid(sudoku.grid, sudoku.isFixed)
+    print()
+    print(f"Score: {sudoku.score}")
+    print("Een score van 0 betekent dat alle rijen en kolommen uniek zijn.")
+
+
+if __name__ == "__main__":
+    main()
