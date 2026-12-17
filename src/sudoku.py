@@ -1,5 +1,6 @@
 import random
 from pathlib import Path
+from itertools import combinations
 
 
 def load_puzzle(path):
@@ -30,17 +31,18 @@ def load_puzzle(path):
 
     return grid
 
+
 class Sudoku:
     def __init__(self, grid, randomGenerator=None):
         """grid: 9x9 list of ints, 0 = empty."""
         self.randomGenerator = randomGenerator or random.Random()
         self.grid = [row[:] for row in grid]
-        self.isFixed = [[ value != 0 for value in row] for row in grid]
+        self.isFixed = [[value != 0 for value in row] for row in grid]
         self._fillBlocks()
         self.rowPenalties = [self._linePenalty(self.row(i)) for i in range(9)]
         self.colPenalties = [self._linePenalty(self.col(i)) for i in range(9)]
-        self.score = sum (self.rowPenalties) + sum(self.colPenalties)
-    
+        self.score = sum(self.rowPenalties) + sum(self.colPenalties)
+
     def _fillBlocks(self):
         for blockIndex in range(9):
             blockStartRow = (blockIndex // 3) * 3
@@ -57,20 +59,21 @@ class Sudoku:
             self.randomGenerator.shuffle(missingDigits)
             for (rowIndex, colIndex), digit in zip(freePositions, missingDigits):
                 self.grid[rowIndex][colIndex] = digit
-            
 
     def row(self, rowIndex):
         return self.grid[rowIndex]
-    
+
     def col(self, colIndex):
         return [self.grid[rowIndex][colIndex] for rowIndex in range(9)]
-    
+
     @staticmethod
     def _linePenalty(line):
         return 9 - len(set(line))
-    
+
     def fullScore(self):
-        return (sum(self._linePenalty(self.row(i)) for i in range(9))) + sum(self._linePenalty(self.col(i)) for i in range (9))
+        return (sum(self._linePenalty(self.row(i)) for i in range(9))) + sum(
+            self._linePenalty(self.col(i)) for i in range(9)
+        )
 
     def freeCells(self, blockIndex):
         blockStartRow = (blockIndex // 3) * 3
@@ -84,9 +87,18 @@ class Sudoku:
                     freePositions.append((rowIndex, colIndex))
         return freePositions
 
+    # Returns combinations of swaps as swapping (0,0) with (1,0) is the same as the reverse.
+    def free_swap_options(self, blockIndex):
+        freePositions = self.freeCells(blockIndex)
+        swapOptions = list(combinations(freePositions, 2))
+        return swapOptions
+
     def swap(self, cellA, cellB):
         (rowA, colA), (rowB, colB) = cellA, cellB
-        self.grid[rowA][colA], self.grid[rowB][colB] = self.grid[rowB][colB], self.grid[rowA][colA]
+        self.grid[rowA][colA], self.grid[rowB][colB] = (
+            self.grid[rowB][colB],
+            self.grid[rowA][colA],
+        )
         scoreChange = 0
         for rowIndex in {rowA, rowB}:
             newPenalty = self._linePenalty(self.row(rowIndex))
@@ -98,4 +110,28 @@ class Sudoku:
             self.colPenalties[colIndex] = newPenalty
         self.score += scoreChange
         return scoreChange
-    
+
+    def hypothetical_swap_score_change(self, cellA, cellB):
+        scoreChange = 0
+        (rowA, colA), (rowB, colB) = cellA, cellB
+        valueA = self.grid[rowA][colA]
+        valueB = self.grid[rowB][colB]
+
+        if rowA != rowB:
+            newPenaltyA = self.hypothetical_line_penalty(self.row(rowA), colA, valueB)
+            scoreChange += newPenaltyA - self.rowPenalties[rowA]
+            newPenaltyB = self.hypothetical_line_penalty(self.row(rowB), colB, valueA)
+            scoreChange += newPenaltyB - self.rowPenalties[rowB]
+
+        if colA != colB:
+            newPenaltyA = self.hypothetical_line_penalty(self.col(colA), rowA, valueB)
+            scoreChange += newPenaltyA - self.colPenalties[colA]
+            newPenaltyB = self.hypothetical_line_penalty(self.col(colB), rowB, valueA)
+            scoreChange += newPenaltyB - self.colPenalties[colB]
+
+        return scoreChange
+
+    def hypothetical_line_penalty(self, line, index, newValue):
+        hypothetical = line.copy()
+        hypothetical[index] = newValue
+        return self._linePenalty(hypothetical)

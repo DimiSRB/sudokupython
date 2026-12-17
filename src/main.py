@@ -2,6 +2,7 @@ import random
 import argparse
 from pathlib import Path
 
+from search import iterated_local_search
 from sudoku import Sudoku, load_puzzle
 
 
@@ -17,20 +18,30 @@ def print_grid(grid, fixed=None):
             if fixed and fixed[row_index][col_index]:
                 cell = f"[{cell}]"
             cells.append(cell)
-        print(" ".join(cells[0:3]) + " | " +
-              " ".join(cells[3:6]) + " | " +
-              " ".join(cells[6:9]))
+        print(
+            " ".join(cells[0:3])
+            + " | "
+            + " ".join(cells[3:6])
+            + " | "
+            + " ".join(cells[6:9])
+        )
 
 
 def main():
     parser = argparse.ArgumentParser(description="Lees een Sudoku-puzzel in.")
     default_path = Path(__file__).parent.parent / "puzzles" / "p1.txt"
     parser.add_argument(
-        "puzzle", nargs="?", default=str(default_path),
+        "puzzle",
+        nargs="?",
+        default=str(default_path),
         help="pad naar het puzzelbestand (standaard: puzzles/p1.txt)",
     )
-    parser.add_argument("--seed", type=int, default=42,
-                        help="seed voor reproduceerbare willekeurige invulling")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="seed voor reproduceerbare willekeurige invulling",
+    )
     args = parser.parse_args()
 
     puzzle = load_puzzle(args.puzzle)
@@ -43,6 +54,12 @@ def main():
     print()
     print(f"Score: {sudoku.score}")
     print("Een score van 0 betekent dat alle rijen en kolommen uniek zijn.")
+    print("===========================================================")
+
+    sudoku = iterated_local_search(sudoku, 2)
+    print_grid(sudoku.grid, sudoku.isFixed)
+    print()
+    print(f"Score: {sudoku.score}")
 
 
 if __name__ == "__main__":
