@@ -1,9 +1,13 @@
-def iterated_local_search(sudoku, search_operator, max_nr_plateaus=3):
-    counter = 0
 
-    while sudoku.score != 0:
+
+def iterated_local_search(sudoku, search_steps, max_nr_plateaus, max_iterations=10000):
+    counter = 0
+    iterations = 0
+    while sudoku.score != 0 and iterations < max_iterations:
+        iterations += 1
+        
         if counter >= max_nr_plateaus:
-            random_walk(sudoku, search_operator)
+            random_walk(sudoku, search_steps)
             counter = 0
             continue
 
@@ -24,9 +28,9 @@ def iterated_local_search(sudoku, search_operator, max_nr_plateaus=3):
             counter += 1
         else:
             counter = 0
-
+            
         sudoku.swap(*best_opt)
-
+        
     return sudoku
 
 

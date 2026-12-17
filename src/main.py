@@ -29,26 +29,38 @@ def print_grid(grid, fixed=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Lees een Sudoku-puzzel in.")
-    default_path = Path(__file__).parent.parent / "puzzles" / "p1.txt"
+    default_path = Path(__file__).parent.parent / "puzzles" / "p5.txt"
     parser.add_argument(
         "puzzle",
         nargs="?",
         default=str(default_path),
-        help="pad naar het puzzelbestand (standaard: puzzles/p1.txt)",
+        help="pad naar het puzzelbestand (standaard: puzzles/p5.txt)",
     )
     parser.add_argument(
         "--seed",
         type=int,
         default=42,
         help="seed voor reproduceerbare willekeurige invulling",
+    )  
+    parser.add_argument(
+        "--S",
+        type=int,
+        default=2,
+        help="aantal willekeurige wissels"
+    )
+    parser.add_argument(
+        "--patience",
+        type=int,
+        default=3,
+        help="aantal rondes zonder verbetering"
     )
     args = parser.parse_args()
-
+    
     puzzle = load_puzzle(args.puzzle)
-
+    
     # Een vaste seed maakt de willekeurige invulling reproduceerbaar.
     sudoku = Sudoku(puzzle, randomGenerator=random.Random(args.seed))
-
+    
     print("Sudoku na het invullen van de lege vakken:")
     print_grid(sudoku.grid, sudoku.isFixed)
     print()
@@ -56,11 +68,14 @@ def main():
     print("Een score van 0 betekent dat alle rijen en kolommen uniek zijn.")
     print("===========================================================")
 
-    sudoku = iterated_local_search(sudoku, 2)
+    sudoku = iterated_local_search(sudoku, args.S, max_nr_plateaus=args.patience)
     print_grid(sudoku.grid, sudoku.isFixed)
     print()
-    print(f"Score: {sudoku.score}")
-
+    if sudoku.score== 0:
+        print(f"Score: {sudoku.score}")
+    else:
+        print("maximaal iteraties bereikt, geen optimale oplossing gevonden")
+        print(f"Score: {sudoku.score}")
 
 if __name__ == "__main__":
     main()
