@@ -41,8 +41,8 @@ def run_once(job):
         "final_score": sudoku.score,
     }
 
+# Maak lijst van alle runs, zelfde seeds worden gebruikt voor elke setting
 def build_jobs(puzzle_paths, repeats, max_iterations, quick):
-    """Make the list of all runs. Same seeds are used for every setting (fair comparison)."""
     s_values = [1, 2, 3, 5, 10] if not quick else [1, 2]
     patience_values = [1, 3, 10, 30] if not quick else [3, 10]
     default_patience = 3
