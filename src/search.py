@@ -1,6 +1,6 @@
 
 
-def iterated_local_search(sudoku, search_steps, max_nr_plateaus, max_iterations=10000):
+def iterated_local_search(sudoku, search_steps, max_nr_plateaus, max_iterations=100000):
     counter = 0
     iterations = 0
     while sudoku.score != 0 and iterations < max_iterations:
@@ -31,7 +31,7 @@ def iterated_local_search(sudoku, search_steps, max_nr_plateaus, max_iterations=
             
         sudoku.swap(*best_opt)
         
-    return sudoku
+    return sudoku, iterations
 
 
 def random_walk(sudoku, number_of_steps):

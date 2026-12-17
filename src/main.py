@@ -1,5 +1,6 @@
 import random
 import argparse
+import time
 from pathlib import Path
 
 from search import iterated_local_search
@@ -68,14 +69,20 @@ def main():
     print("Een score van 0 betekent dat alle rijen en kolommen uniek zijn.")
     print("===========================================================")
 
-    sudoku = iterated_local_search(sudoku, args.S, max_nr_plateaus=args.patience)
+    start_time = time.perf_counter()
+    sudoku, iterations = iterated_local_search(sudoku, args.S, max_nr_plateaus=args.patience)
+    elapsed_seconds = time.perf_counter() - start_time
     print_grid(sudoku.grid, sudoku.isFixed)
     print()
     if sudoku.score== 0:
         print(f"Score: {sudoku.score}")
+        print(f"iteraties:", iterations)
+        print(f"tijd:", elapsed_seconds)
     else:
         print("maximaal iteraties bereikt, geen optimale oplossing gevonden")
         print(f"Score: {sudoku.score}")
+        print(f"iteraties:", iterations)
+        print(f"tijd:", elapsed_seconds)
 
 if __name__ == "__main__":
     main()
