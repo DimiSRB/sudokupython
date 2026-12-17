@@ -60,10 +60,10 @@ def main():
     puzzle = load_puzzle(args.puzzle)
     
     # Een vaste seed maakt de willekeurige invulling reproduceerbaar.
-    sudoku = Sudoku(puzzle, randomGenerator=random.Random(args.seed))
+    sudoku = Sudoku(puzzle, random_generator=random.Random(args.seed))
     
     print("Sudoku na het invullen van de lege vakken:")
-    print_grid(sudoku.grid, sudoku.isFixed)
+    print_grid(sudoku.grid, sudoku.is_fixed)
     print()
     print(f"Score: {sudoku.score}")
     print("Een score van 0 betekent dat alle rijen en kolommen uniek zijn.")
@@ -72,7 +72,7 @@ def main():
     start_time = time.perf_counter()
     sudoku, iterations = iterated_local_search(sudoku, args.S, max_nr_plateaus=args.patience)
     elapsed_seconds = time.perf_counter() - start_time
-    print_grid(sudoku.grid, sudoku.isFixed)
+    print_grid(sudoku.grid, sudoku.is_fixed)
     print()
     if sudoku.score== 0:
         print(f"Score: {sudoku.score}")

@@ -18,7 +18,7 @@ no_random_walk = 10**9
 def run_once(job):
     experiment, puzzle_path, search_steps, patience, seed, max_iterations = job
     grid = load_puzzle(puzzle_path)
-    sudoku = Sudoku(grid, randomGenerator=random.Random(seed))
+    sudoku = Sudoku(grid, random_generator=random.Random(seed))
 
     start_time = time.perf_counter()
     sudoku, iterations = iterated_local_search(
