@@ -27,7 +27,7 @@ from src.sudoku import Sudoku, load_puzzle
 
 # Patience value that is never reached within the iteration cap, using it turns
 # ILS into plain hill climbing
-no_random_walk = 10**9
+NO_RANDOM_WALK = 10**9
 
 def run_once(job):
     """Do one complete run of ILS and return its result as a dictionary"""
@@ -53,7 +53,7 @@ def run_once(job):
         "experiment": experiment,
         "puzzle": Path(puzzle_path).stem,
         "S": search_steps,
-        "patience": "inf" if patience == no_random_walk else patience,
+        "patience": "inf" if patience == NO_RANDOM_WALK else patience,
         "seed": seed,
         "success": sudoku.score == 0,
         "iterations": iterations,
@@ -79,7 +79,7 @@ def build_jobs(puzzle_paths, repeats, max_iterations, quick):
                 for patience in patience_values:
                     jobs.append(("grid", path, s, patience, seed, max_iterations))
             # baseline: plain hill climbing, we use 1 as a placeholder value because S is irrelevant here
-            jobs.append(("baseline", path, 1, no_random_walk, seed, max_iterations))
+            jobs.append(("baseline", path, 1, NO_RANDOM_WALK, seed, max_iterations))
     return jobs
 
 def main():
