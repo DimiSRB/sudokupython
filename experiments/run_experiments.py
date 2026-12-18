@@ -33,7 +33,7 @@ def run_once(job):
         "experiment": experiment,
         "puzzle": Path(puzzle_path).stem,
         "S": search_steps,
-        "patience": patience,
+        "patience": "inf" if patience == no_random_walk else patience,
         "seed": seed,
         "success": sudoku.score == 0,
         "iterations": iterations,
@@ -45,18 +45,15 @@ def run_once(job):
 def build_jobs(puzzle_paths, repeats, max_iterations, quick):
     s_values = [1, 2, 3, 5, 10] if not quick else [1, 2]
     patience_values = [1, 3, 10, 30] if not quick else [3, 10]
-    default_patience = 3
-    default_s = 2 
     seeds = [1000 + i for i in range(repeats)]
 
     jobs = []
     for path in puzzle_paths:
         for seed in seeds:
             for s in s_values:
-                jobs.append(("s_sweep", path, s, default_patience, seed, max_iterations))
-            for patience in patience_values:
-                jobs.append(("patience_sweep", path, default_s, patience, seed, max_iterations))
-            jobs.append(("baseline", path, default_s, no_random_walk, seed, max_iterations))
+                for patience in patience_values:
+                    jobs.append(("grid", path, s, patience, seed, max_iterations))
+            jobs.append(("baseline", path, 1, no_random_walk, seed, max_iterations))
     return jobs
 
 def main():

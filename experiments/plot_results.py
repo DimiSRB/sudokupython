@@ -10,71 +10,100 @@ FIGURES.mkdir(parents=True, exist_ok=True)
 
 data = pd.read_csv(Path(__file__).with_name("results.csv"))
 data["success"] = data["success"].astype(bool)
+data["patience"] = data["patience"].astype(str)
 
-# succes rate + time statistics per setting
-def summarise(frame, group_columns):
-    solved = frame[frame["success"]]
-    summary = frame.groupby(group_columns).agg(
-        runs=("success", "size"),
-        success_rate=("success", "mean"),
-    )
-    # median over succesfull runs only
-    summary["median_iterations"] = solved.groupby(group_columns)["iterations"].median()
-    summary["median_seconds"] = solved.groupby(group_columns)["seconds"].median()
-    return summary.reset_index()
+grid = data[data["experiment"] == "grid"].copy()
+grid["patience"] = pd.to_numeric(grid["patience"]).astype(int)
+baseline = data[data["experiment"] == "baseline"]
 
+s_values = sorted(grid["S"].unique())
+patience_values = sorted(grid["patience"].unique())
+puzzles = sorted(grid["puzzle"].unique())
 
-def line_plot(summary, x_column, y_column, title, ylabel, filename, log_x=False):
-    """One line per puzzle."""
+# ----- Summary table per puzzle ----- #
+solved = grid[grid["success"]]
+keys = ["puzzle", "S", "patience"]
+summary = grid.groupby(keys).agg(runs=("success", "size"), success_rate=("success", "mean"))
+# Medians over successful runs only
+summary["median_iterations"] = solved.groupby(keys)["iterations"].median()
+summary["median_seconds"] = solved.groupby(keys)["seconds"].median()
+summary = summary.reset_index()
+summary.to_csv(FIGURES / "grid_summary.csv", index=False)
+
+baseline_summary = baseline.groupby("puzzle").agg(
+    runs=("success", "size"), success_rate=("success", "mean")).reset_index()
+baseline_summary.to_csv(FIGURES / "baseline_summary.csv", index=False)
+
+# ----- Figure 1: heatmaps of success rate (S x patience), one panel per puzzle
+fig, axes = plt.subplots(2, 3, figsize=(11, 6.5))
+panels = puzzles + ["all puzzles"]
+for ax, name in zip(axes.flat, panels):
+    part = grid if name == "all puzzles" else grid[grid["puzzle"] == name]
+    table = part.pivot_table(index="S", columns="patience", values="success", aggfunc="mean")
+    image = ax.imshow(table.values, vmin=0, vmax=1, cmap="viridis", aspect="auto")
+    ax.set_xticks(range(len(table.columns)), table.columns)
+    ax.set_yticks(range(len(table.index)), table.index)
+    ax.set_xlabel("patience")
+    ax.set_ylabel("S")
+    ax.set_title(name)
+    for i in range(table.shape[0]):
+        for j in range(table.shape[1]):
+            value = table.values[i, j]
+            ax.text(j, i, f"{value:.0%}", ha="center", va="center",
+                    color="white" if value < 0.6 else "black", fontsize=9)
+for ax in list(axes.flat)[len(panels):]:
+    ax.axis("off")
+fig.suptitle("Success rate for every combination of S and patience")
+fig.tight_layout()
+fig.savefig(FIGURES / "grid_heatmap.png", dpi=200)
+plt.close(fig)
+
+def line_plot(vary, lines, title, filename):
     fig, ax = plt.subplots(figsize=(6, 4))
-    for puzzle, part in summary.groupby("puzzle"):
-        ax.plot(part[x_column].astype(str), part[y_column], marker="o", label=puzzle)
+    for value in sorted(grid[lines].unique()):
+        part = grid[grid[lines] == value]
+        stats = part.groupby(vary)["success"].agg(["mean", "size"])
+        error = (stats["mean"] * (1 - stats["mean"]) / stats["size"]) ** 0.5
+        ax.errorbar(stats.index.astype(str), stats["mean"], yerr=error,
+                    marker="o", capsize=3, label=f"{lines} = {value}")
+    ax.axhline(baseline["success"].mean(), color="grey", linestyle="--",
+               label="plain hill climbing")
+    ax.set_xlabel(vary)
+    ax.set_ylabel("success rate (all puzzles)")
+    ax.set_ylim(0, 1)
     ax.set_title(title)
-    ax.set_xlabel(x_column)
-    ax.set_ylabel(ylabel)
-    ax.legend(title="puzzle")
+    ax.legend(fontsize=8)
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(FIGURES / filename, dpi=200)
     plt.close(fig)
 
 
-##### ----- Experiment 1: effect of S ----- #####
-s_data = data[data["experiment"] == "s_sweep"]
-s_summary = summarise(s_data, ["puzzle", "S"])
-s_summary.to_csv(FIGURES / "s_sweep_summary.csv", index=False)
-line_plot(s_summary, "S", "success_rate", "Success rate vs S (patience 3)",
-          "success rate", "s_sweep_success.png")
-line_plot(s_summary, "S", "median_iterations", "Median iterations vs S (solved runs)",
-          "median iterations", "s_sweep_iterations.png")
+# ----- Figures 2 and 3: the two slices through the grid ----- #
+line_plot("patience", "S", "Success rate vs patience, per S", "success_vs_patience.png")
+line_plot("S", "patience", "Success rate vs S, per patience", "success_vs_s.png")
 
-##### ----- Experiment 2: effect of patience -----  #####
-p_data = data[data["experiment"].isin(["patience_sweep", "baseline"])]
-p_summary = summarise(p_data, ["puzzle", "patience"])
-# Sort patience numerically, with "inf" (plain hill climbing) last.
-p_summary["patience"] = p_summary["patience"].astype(str).str.replace(r"\.0$", "", regex=True)
-p_summary["sort_key"] = p_summary["patience"].map(lambda v: float("inf") if v == "inf" else float(v))
-p_summary = p_summary.sort_values(["puzzle", "sort_key"]).drop(columns="sort_key")
-p_summary.to_csv(FIGURES / "patience_summary.csv", index=False)
-line_plot(p_summary, "patience", "success_rate",
-          "Success rate vs patience (S = 2; inf = plain hill climbing)",
-          "success rate", "patience_success.png")
-
-##### ----- Experiment 3: runtime per puzzle at best looking setting ----- #####
+# ----- Figure 4: runtime of successful runs per puzzle ----- #
 fig, ax = plt.subplots(figsize=(6, 4))
-best = s_data[s_data["success"]]
-best.boxplot(column="seconds", by="puzzle", ax=ax)
-ax.set_title("Runtime of successful runs per puzzle (all S values)")
+solved.boxplot(column="seconds", by="puzzle", ax=ax)
+ax.set_title("Runtime of successful runs per puzzle")
 plt.suptitle("")
 ax.set_ylabel("seconds")
 fig.tight_layout()
 fig.savefig(FIGURES / "runtime_per_puzzle.png", dpi=200)
 plt.close(fig)
 
-# Time per iteration
-# for efficiency section of report
-per_iteration = (data["seconds"].sum() / data["iterations"].sum()) * 1e6
-print(f"Average time per iteration: {per_iteration:.1f} microseconds")
-print(s_summary.to_string(index=False))
-print(p_summary.to_string(index=False))
-print(f"Figures and summary tables written to {FIGURES}")
+# ----- Printed results for the report ----- #
+per_iteration = data["seconds"].sum() / data["iterations"].sum() * 1e6
+print(f"Average time per iteration: {per_iteration:.1f} microseconds\n")
+
+pooled = grid.pivot_table(index="S", columns="patience", values="success", aggfunc="mean")
+print("Success rate over all puzzles (rows S, columns patience):")
+print(pooled.round(2).to_string(), "\n")
+
+best = summary.loc[summary.groupby("puzzle")["success_rate"].idxmax()]
+print("Best setting per puzzle:")
+print(best.to_string(index=False), "\n")
+print("Plain hill climbing:")
+print(baseline_summary.to_string(index=False))
+print(f"\nFigures and summary tables written to {FIGURES}")
